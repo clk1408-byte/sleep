@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sleep Sounds</title>
+<meta name="claude:search" content="A sleep sound machine with 12 steady sounds: white, pink, brown, grey and green noise, fan, air conditioner, plane cabin, rain, ocean waves, stream and wind. Pick one, press play, set a timer or a stop time. Dark warm screen with a round glowing speaker grille. Also called a white noise generator or white noise app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="White noise and other sleep sounds. No ads, no account, no tracking.">
+<meta name="theme-color" content="#1a0b10">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sleep Sounds"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:dark;--bg:#1a0b10;--tile:#2b141c;--on:#ff9b78;--ink:#f7e3da;--soft:#c9a49a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded","Google Sans",Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip;
+padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--on);outline-offset:3px}[hidden]{display:none!important}
+h2{font-size:17px;font-weight:600;margin:26px 0 10px}
+p{margin:0}
+main{max-width:1080px;margin:auto}
+@media(min-width:820px){main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:start;padding-top:28px}.stage{position:sticky;top:28px}#sounds h2:first-child{margin-top:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+.stage{text-align:center}
+.dome{position:relative;width:min(76vw,46vh,380px);aspect-ratio:1;margin:0 auto}
+.dome canvas{position:absolute;inset:0;width:100%;height:100%}
+#play{position:absolute;inset:33%;border-radius:50%;background:var(--on);color:#2b0d0a;display:grid;place-items:center;transition:background .3s}
+#play svg{width:44%;height:44%;fill:currentColor}
+#play.on{background:#5a2628;color:var(--on)}
+#name{font-size:32px;line-height:1.1;font-weight:700;margin:10px 0 4px}
+#status{color:var(--soft);min-height:1.45em;font-variant-numeric:tabular-nums}
+.vol{display:flex;align-items:center;gap:14px;max-width:340px;margin:14px auto 0}
+.vol span{color:var(--soft);font-size:15px}
+input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:44px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--on) var(--p,50%),#4a2430 0)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--on) var(--p,50%),#4a2430 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--ink)}
+</style>
+<section class="stage">
+  <div class="dome"><canvas id="grille" aria-hidden="true"></canvas>
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="glyph" d="M8 5v14l11-7z"/></svg></button></div>
+  <h1 id="name">Brown noise</h1>
+  <p id="status" role="status"></p>
+  <label class="vol" id="volRow"><span>Volume</span><input type="range" id="vol" min="5" max="100" value="60"></label>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:480px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid button{text-align:left;background:var(--tile);border-radius:16px;padding:12px 14px;min-height:68px;transition:background .2s}
+.grid b{display:block;font-weight:600;line-height:1.25}.grid small{display:block;font-size:13.5px;line-height:1.3;color:var(--soft);margin-top:3px}
+.grid [aria-pressed=true],.chips [aria-pressed=true]{background:var(--on);color:#2b0d0a}.grid [aria-pressed=true] small{color:#5c241b}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips>button,.chips>label{background:var(--tile);border-radius:22px;padding:0 16px;height:44px;display:flex;align-items:center;gap:8px}
+.chips input{background:none;border:0;height:44px;width:auto;font-size:16px;color-scheme:dark}
+.note{color:var(--soft);font-size:15px;margin-top:10px}
+</style>
+<div>
+<section id="sounds"></section>
+<section><h2 id="th">Stop after</h2><div class="chips" id="timer" role="group" aria-labelledby="th"></div><p class="note" id="timerNote"></p></section>
+
+<style>
+.share{margin-top:30px;background:#3a1a22;border-radius:20px;padding:18px}
+.share h2{margin:0 0 6px}.share button{background:var(--ink);color:#2b0d0a;font-weight:600;border-radius:22px;height:44px;padding:0 20px;margin-top:14px}
+.share p+p{margin-top:8px}
+</style>
+<section class="share" id="share">
+  <h2>Share it, or keep it on your phone</h2>
+  <div id="install">
+    <p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>
+    <p><b>Android:</b> open it in Chrome, tap the ⋮ menu, then Add to Home screen.</p></div>
+  <p>It works without internet after the first visit. No ads, no account, and nothing about you is collected.</p>
+  <button id="shareBtn">Share the link</button>
+</section>
+</div></main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+/* bands: how strong the sound is from low (63 Hz) to high (16 kHz), measured. Drives the grille. */
+const S={
+ white:['White noise','Bright, even hiss',[0,0,0,0,0,0,0,0,0]], pink:['Pink noise','Softer, balanced hiss',[12,9,6,3,0,-3,-6,-9,-12]],
+ brown:['Brown noise','Deep, distant rumble',[23,18,12,6,0,-6,-12,-18,-22]], grey:['Grey noise','Even to the ear',[20,13,6,2,0,-3,-4,2,7]],
+ green:['Green noise','Gentle middle tones',[-9,-3,2,3,0,-9,-23,-42,-67]],
+ fan:['Fan','Bedroom fan, low hum',[17,15,15,8,0,-14,-18,-24,-36]], aircon:['Air conditioner','Steady cool airflow',[10,7,3,2,0,-5,-12,-21,-31]],
+ plane:['Plane cabin','Engines from row 20',[21,20,11,5,0,-6,-14,-22,-26]],
+ rain:['Rain','Steady, with droplets',[-2,-5,-1,1,0,-2,-2,-4,-7]], ocean:['Ocean waves','Slow swells',[13,10,6,3,0,-4,-11,-24,-39]],
+ stream:['Stream','Bubbling water',[-6,-3,-1,1,0,-5,-16,-33,-60]], wind:['Wind','Rising and falling gusts',[6,2,3,6,0,-11,-20,-30,-38]]};
+const GROUPS=[['Noise',['white','pink','brown','grey','green']],['Machines',['fan','aircon','plane']],['Nature',['rain','ocean','stream','wind']]];
+const TIMES=[[0,'All night'],[15,'15 min'],[30,'30 min'],[60,'1 hour'],[120,'2 hours'],[480,'8 hours']];
+
+const LEN=240, FADE=10;                      // each rendered piece: 4 minutes, with 10 s fades that overlap the next one
+let st={sound:'brown',vol:60,timer:0,until:'07:00'};
+try{ Object.assign(st,JSON.parse(localStorage.getItem('sleep')||'{}')); }catch(e){}
+if(!S[st.sound]) st.sound='brown';
+const save=()=>{ try{ localStorage.setItem('sleep',JSON.stringify(st)); }catch(e){} };
+
+/* ---------- making sounds ---------- */
+let worker=null; const waiting={}, ready={};
+function getSound(id){
+  if(ready[id]) return Promise.resolve(ready[id]);
+  if(waiting[id]) return waiting[id].p;
+  if(!worker){ worker=new Worker('synth.js');
+    worker.onmessage=e=>{ const {id,blob}=e.data;
+      for(const k in ready) if(k!==st.sound&&!els.some(a=>a.id===k)){ URL.revokeObjectURL(ready[k]); delete ready[k]; }
+      ready[id]=URL.createObjectURL(blob); waiting[id]?.ok(ready[id]); delete waiting[id]; };
+    worker.onerror=()=>{ for(const k in waiting){ waiting[k].no(new Error('render')); delete waiting[k]; } worker=null; }; }
+  const w=waiting[id]={}; w.p=new Promise((ok,no)=>{ w.ok=ok; w.no=no; });
+  worker.postMessage({id,sec:LEN,fade:FADE}); return w.p;
+}
+
+/* ---------- playing ----------
+   Real <audio> elements, because phones keep those going with the screen off. Two of them take turns:
+   as one fades out, the other fades in over it, so there is never a gap. */
+const mk=()=>({a:new Audio(),id:null,lvl:0,ramp:0,mine:false});
+const els=[mk(),mk()];
+let cur=0, playing=false, busy=false, failed='', token=0, deadline=0, total=0, ending=false, solo=false;
+const canVol=(()=>{ const a=new Audio(); a.volume=.5; return a.volume===.5&&!(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)); })();
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+
+const silence=(()=>{ const n=8000,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),s=(p,t)=>[...t].forEach((c,i)=>b[p+i]=c.charCodeAt(0));
+  s(0,'RIFF');d.setUint32(4,36+n,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);
+  d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);s(36,'data');d.setUint32(40,n,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'})); })();
+let unlocked=false;
+function unlock(){                           // must happen inside the tap, so later starts are allowed
+  if(unlocked) return; unlocked=true;
+  for(const e of els){ e.a.src=silence; e.a.loop=true; e.a.play().catch(x=>{ if(x.name==='NotAllowedError') unlocked=false; }); }
+}
+const left=()=>deadline?Math.max(0,(deadline-Date.now())/1000):Infinity;
+function gain(){ const f=Math.min(300,total/4), l=left(); return (st.vol/100)**2*(l<f?(l/f)**1.5:1); }
+function volumes(){ if(canVol) for(const e of els) e.a.volume=Math.max(0,Math.min(1,e.lvl*gain())); }
+function ramp(e,to,ms,then){
+  clearInterval(e.ramp); if(!canVol){ e.lvl=to; then&&then(); return; }
+  const from=e.lvl,t0=performance.now();
+  e.ramp=setInterval(()=>{ const p=Math.min(1,(performance.now()-t0)/ms); e.lvl=from+(to-from)*p; volumes(); if(p>=1){ clearInterval(e.ramp); then&&then(); } },40);
+}
+function halt(e){ e.mine=true; e.a.pause(); }
+async function begin(e,id,url,at){
+  e.mine=true; e.id=id; e.a.loop=true; e.a.src=url;
+  await new Promise((ok,no)=>{ e.a.onloadedmetadata=ok; e.a.onerror=()=>no(new Error('load')); e.a.load(); });
+  if(at) e.a.currentTime=at;
+  await e.a.play(); e.mine=false;
+}
+function setDeadline(){
+  deadline=0; total=0; ending=false;
+  if(!playing||!st.timer) return;
+  if(st.timer>0) deadline=Date.now()+st.timer*6e4;
+  else { const [h,m]=st.until.split(':').map(Number), d=new Date(); d.setHours(h,m,0,0); if(d<=new Date()) d.setDate(d.getDate()+1); deadline=+d; }
+  total=(deadline-Date.now())/1000;
+}
+async function play(){
+  unlock(); const my=++token, id=st.sound; failed='';
+  if(!playing){ playing=true; setDeadline(); }
+  const c=els[cur];
+  if(c.id===id&&!ending){                    // same sound as before the pause: carry on
+    draw(); try{ c.a.loop=true; c.mine=true; await c.a.play(); c.mine=false; if(my===token) ramp(c,1,500); }catch(e){ if(my===token) fail(); } return; }
+  busy=true; draw();
+  try{
+    const url=await getSound(id); if(my!==token) return;
+    const old=els[cur]; cur=1-cur; const e=els[cur]; clearInterval(e.ramp); halt(e); e.lvl=canVol?0:1; volumes();
+    await begin(e,id,url,FADE+Math.random()*(LEN-4*FADE)); if(my!==token){ if(!playing) halt(e); return; }
+    ending=false; ramp(e,1,1200); ramp(old,0,1200,()=>halt(old)); busy=false; draw();
+  }catch(e){ if(my===token) fail(); }
+}
+function fail(){ playing=busy=false; deadline=0; failed='That didn\u2019t start. Tap play to try again.'; draw(); }
+function pause(now){
+  token++; playing=busy=false; deadline=0;
+  for(const e of els) now||!canVol?(clearInterval(e.ramp),halt(e),e.lvl=canVol?0:1):ramp(e,0,350,()=>{ if(!playing) halt(e); });
+  draw();
+}
+let handing=false;
+async function tick(){
+  if(playing&&!busy){
+    const c=els[cur], l=left();
+    if(l<=0){ pause(true); els[cur].id=null; ending=false; return; }
+    if(!canVol&&l<=FADE&&!ending){           // iPhone: volume is off limits, so jump to the built-in fade-out
+      ending=true; c.a.loop=false; try{ c.a.currentTime=LEN-Math.max(.5,l); }catch(e){} }
+    if(!ending&&!handing&&c.a.currentTime>=LEN-FADE-.05){
+      handing=true; const my=token, n=els[1-cur], at=c.a.currentTime-(LEN-FADE);
+      const alone=()=>{ solo=true; halt(n); c.a.currentTime=FADE; c.mine=true; c.a.play().then(()=>c.mine=false,()=>{}); };
+      if(solo) c.a.currentTime=FADE;
+      else try{
+        clearInterval(n.ramp); n.lvl=1; volumes(); await begin(n,c.id,ready[c.id],at>.3?at:0);
+        if(my!==token){ if(!playing) halt(n); }
+        else if(c.a.paused&&!c.a.ended) alone();   // this phone allows one sound at a time: skip back instead
+        else { c.a.loop=false; c.mine=true; cur=1-cur; }
+      }catch(e){ if(my===token) alone(); }
+      handing=false; }
+    volumes();
+  }
+  draw();
+}
+setInterval(tick,250);
+for(const e of els){ e.a.ontimeupdate=tick;
+  e.a.addEventListener('pause',()=>{ if(!e.mine&&!handing&&playing&&!busy&&e===els[cur]&&!e.a.ended) setTimeout(()=>{ if(playing&&!busy&&!handing&&e===els[cur]&&e.a.paused&&!e.mine) pause(true); },300); });
+  e.a.addEventListener('play',()=>{ if(!e.mine&&!playing&&e===els[cur]&&e.id){ playing=true; setDeadline(); ramp(e,1,500); draw(); } }); }
+
+const ms=navigator.mediaSession;
+if(ms) for(const [k,f] of [['play',()=>play()],['pause',()=>pause()],['stop',()=>pause()]]) try{ ms.setActionHandler(k,f); }catch(e){}
+
+/* ---------- screen ---------- */
+const clock=d=>new Date(d).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+let shown='';
+function draw(){
+  const l=left();
+  let t=failed||(busy?'Getting it ready\u2026':!playing?'Tap to play':deadline?(l<=(canVol?60:FADE)?'Fading out, '+Math.ceil(l)+' s left':'Stops at '+clock(deadline)+', '+(l>=3600?Math.floor(l/3600)+' h ':'')+(l<60?'under a minute left':Math.floor(l%3600/60)+' min left')):'Playing all night');
+  const k=[t,playing,st.sound].join(); if(k===shown) return; shown=k;
+  $('status').textContent=t; $('name').textContent=S[st.sound][0];
+  $('play').classList.toggle('on',playing); $('play').setAttribute('aria-label',playing?'Pause':'Play');
+  $('glyph').setAttribute('d',playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z');
+  if(ms){ try{ if(self.MediaMetadata&&ms.metadata?.title!==S[st.sound][0]) ms.metadata=new MediaMetadata({title:S[st.sound][0],artist:'Sleep Sounds',artwork:[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]});
+    ms.playbackState=playing?'playing':'paused'; }catch(e){} }
+}
+$('sounds').innerHTML=GROUPS.map(([g,ids])=>`<h2>${g}</h2><div class="grid">${ids.map(i=>`<button data-s="${i}"><b>${S[i][0]}</b><small>${S[i][1]}</small></button>`).join('')}</div>`).join('');
+$('timer').innerHTML=TIMES.map(([v,n])=>`<button data-t="${v}">${n}</button>`).join('')+`<label id="untilL"><span>At</span><input type="time" id="until" aria-label="Stop at this time"></label>`;
+$('until').value=st.until;
+function marks(){
+  document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.sound));
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===st.timer));
+  $('untilL').setAttribute('aria-pressed',st.timer<0); $('vol').style.setProperty('--p',(st.vol-5)/95*100+'%');
+  $('timerNote').textContent=st.timer?(canVol?'It fades out slowly before it stops.':'It fades out over the last 10 seconds.'):'Plays until you stop it.';
+}
+$('sounds').onclick=e=>{ const b=e.target.closest('[data-s]'); if(!b) return; const same=b.dataset.s===st.sound; st.sound=b.dataset.s; save(); marks(); draw(); if(!(same&&playing)) play(); };
+$('timer').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b) return; st.timer=+b.dataset.t; retime(); };
+function retime(){ if(ending){ els[cur].id=null; } const was=ending; save(); setDeadline(); marks(); volumes(); draw(); if(was&&playing) play(); }
+$('until').onchange=e=>{ if(!e.target.value) return; st.until=e.target.value; st.timer=-1; retime(); };
+$('until').onclick=()=>{ if(st.timer>=0){ st.timer=-1; retime(); } };
+$('play').onclick=()=>playing?pause():play();
+$('vol').value=st.vol; $('vol').oninput=e=>{ st.vol=+e.target.value; save(); marks(); volumes(); };
+if(!canVol) $('volRow').hidden=true;
+const embedded=self.top!==self, installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(embedded) $('share').hidden=true;
+if(installed) $('install').hidden=true;
+$('shareBtn').onclick=async()=>{ const url=location.href.split(/[?#]/)[0];
+  try{ if(navigator.share){ await navigator.share({title:'Sleep Sounds',text:'White noise and sleep sounds, no ads',url}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(url); $('shareBtn').textContent='Link copied'; }catch(e){ $('shareBtn').textContent=url; }
+  setTimeout(()=>$('shareBtn').textContent='Share the link',2500); };
+
+/* Speaker grille: low tones glow near the middle, high tones at the rim. */
+const cv=$('grille'), cx=cv.getContext('2d'); let glow=[...S[st.sound][2].map(()=>.3)], power=0;
+const RINGS=9, dots=[]; for(let r=0;r<RINGS;r++){ const n=22+r*6; for(let i=0;i<n;i++) dots.push([r,(i+(r%2)/2)/n*Math.PI*2,Math.random()]); }
+function grille(){
+  const d=Math.min(3,devicePixelRatio||1), w=cv.clientWidth*d; if(!w) return; if(cv.width!==Math.round(w)) cv.width=cv.height=Math.round(w);
+  const b=S[st.sound][2], hi=Math.max(...b), T=performance.now()/1000;
+  const swell=playing&&(st.sound==='ocean'||st.sound==='wind')?.62+.38*Math.sin(T*.7):1;
+  power+=((playing&&!busy?1:.28)-power)*.18;
+  cx.clearRect(0,0,cv.width,cv.height); const c=cv.width/2;
+  for(let r=0;r<RINGS;r++) glow[r]+=(Math.max(.1,1+(b[r]-hi)/34)-glow[r])*.2;
+  for(const q of dots){ const [r,a]=q; if(playing) q[2]+=(Math.random()-q[2])*.35;
+    const g=glow[r]*power*swell*(.62+.38*q[2]), R=c*(.41+r*.0675), s=c*(.0125+.0135*g);
+    cx.fillStyle=`rgba(${255},${Math.round(120+70*g)},${Math.round(96+50*g)},${.13+.87*g})`;
+    cx.beginPath(); cx.arc(c+Math.cos(a)*R,c+Math.sin(a)*R,s,0,7); cx.fill(); }
+}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+setInterval(()=>{ if(!document.hidden) grille(); },calm?600:90);
+new ResizeObserver(grille).observe(cv);
+marks(); draw(); for(let i=0;i<20;i++) grille();
+setTimeout(()=>getSound(st.sound).catch(()=>{}),400);   // have the last-used sound ready before the first tap
+if(!embedded&&'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
