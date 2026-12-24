@@ -3,7 +3,7 @@ const C='sleep-sounds', FILES=['./','synth.js','manifest.webmanifest','icon-180.
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{ const r=e.request;
-  if(r.method!=='GET'||!r.url.startsWith(self.registration.scope)) return;
+  if(r.method!=='GET'||r.url.endsWith('.apk')||!r.url.startsWith(self.registration.scope)) return;
   e.respondWith((async()=>{ const c=await caches.open(C), saved=await c.match(r,{ignoreSearch:true});
     const fresh=fetch(r).then(x=>{ if(x.ok) c.put(r,x.clone()); return x; });
     if(!saved) return fresh; fresh.catch(()=>{});

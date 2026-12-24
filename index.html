@@ -65,13 +65,13 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 <style>
 .share{margin-top:30px;background:#3a1a22;border-radius:20px;padding:18px}
 .share h2{margin:0 0 6px}.share button{background:var(--ink);color:#2b0d0a;font-weight:600;border-radius:22px;height:44px;padding:0 20px;margin-top:14px}
-.share p+p{margin-top:8px}
+.share p+p,#install+p{margin-top:8px}.share a{color:var(--on)}
 </style>
 <section class="share" id="share">
   <h2>Share it, or keep it on your phone</h2>
   <div id="install">
     <p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>
-    <p><b>Android:</b> open it in Chrome, tap the ⋮ menu, then Add to Home screen.</p></div>
+    <p><b>Android:</b> <a href="SleepSounds.apk" download>download the Android app</a>, open the file and allow the install. It keeps playing with the screen off, which this page may not on Android.</p></div>
   <p>It works without internet after the first visit. No ads, no account, and nothing about you is collected.</p>
   <button id="shareBtn">Share the link</button>
 </section>
@@ -96,6 +96,7 @@ const LEN=240, FADE=10;                      // each rendered piece: 4 minutes, 
 let st={sound:'brown',vol:60,timer:0,until:'07:00'};
 try{ Object.assign(st,JSON.parse(localStorage.getItem('sleep')||'{}')); }catch(e){}
 if(!S[st.sound]) st.sound='brown';
+const N=self.SleepNative;                    // present only inside the Android app, which makes the sound itself
 const save=()=>{ try{ localStorage.setItem('sleep',JSON.stringify(st)); }catch(e){} };
 
 /* ---------- making sounds ---------- */
@@ -116,7 +117,7 @@ function getSound(id){
    Real <audio> elements, because phones keep those going with the screen off. Two of them take turns:
    as one fades out, the other fades in over it, so there is never a gap. */
 const mk=()=>({a:new Audio(),id:null,lvl:0,ramp:0,mine:false});
-const els=[mk(),mk()];
+const els=[mk(),mk()]; for(const e of els) document.body.append(e.a);
 let cur=0, playing=false, busy=false, failed='', token=0, deadline=0, total=0, ending=false, solo=false;
 const canVol=(()=>{ const a=new Audio(); a.volume=.5; return a.volume===.5&&!(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)); })();
 try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
@@ -127,7 +128,7 @@ const silence=(()=>{ const n=8000,b=new Uint8Array(44+n).fill(128),d=new DataVie
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'})); })();
 let unlocked=false;
 function unlock(){                           // must happen inside the tap, so later starts are allowed
-  if(unlocked) return; unlocked=true;
+  if(unlocked||canVol) return; unlocked=true;   // only iPhones need this; on Android a short clip can hide the lock-screen player
   for(const e of els){ e.a.src=silence; e.a.loop=true; e.a.play().catch(x=>{ if(x.name==='NotAllowedError') unlocked=false; }); }
 }
 const left=()=>deadline?Math.max(0,(deadline-Date.now())/1000):Infinity;
@@ -153,6 +154,7 @@ function setDeadline(){
   total=(deadline-Date.now())/1000;
 }
 async function play(){
+  if(N){ if(!playing){ playing=true; setDeadline(); } N.play(st.sound,st.vol,deadline,total); draw(); return; }
   unlock(); const my=++token, id=st.sound; failed='';
   if(!playing){ playing=true; setDeadline(); }
   const c=els[cur];
@@ -168,12 +170,14 @@ async function play(){
 }
 function fail(){ playing=busy=false; deadline=0; failed='That didn\u2019t start. Tap play to try again.'; draw(); }
 function pause(now){
+  if(N){ playing=false; deadline=0; N.pause(); draw(); return; }
   token++; playing=busy=false; deadline=0;
   for(const e of els) now||!canVol?(clearInterval(e.ramp),halt(e),e.lvl=canVol?0:1):ramp(e,0,350,()=>{ if(!playing) halt(e); });
   draw();
 }
 let handing=false;
 async function tick(){
+  if(N){ const [p,d]=N.state().split('|'); playing=p==='1'; deadline=playing?+d:0; draw(); return; }
   if(playing&&!busy){
     const c=els[cur], l=left();
     if(l<=0){ pause(true); els[cur].id=null; ending=false; return; }
@@ -226,16 +230,17 @@ function marks(){
 }
 $('sounds').onclick=e=>{ const b=e.target.closest('[data-s]'); if(!b) return; const same=b.dataset.s===st.sound; st.sound=b.dataset.s; save(); marks(); draw(); if(!(same&&playing)) play(); };
 $('timer').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b) return; st.timer=+b.dataset.t; retime(); };
-function retime(){ if(ending){ els[cur].id=null; } const was=ending; save(); setDeadline(); marks(); volumes(); draw(); if(was&&playing) play(); }
+function retime(){ if(ending){ els[cur].id=null; } const was=ending; save(); setDeadline(); marks(); volumes(); draw(); if(N) N.set(st.vol,deadline,total); if(was&&playing) play(); }
 $('until').onchange=e=>{ if(!e.target.value) return; st.until=e.target.value; st.timer=-1; retime(); };
 $('until').onclick=()=>{ if(st.timer>=0){ st.timer=-1; retime(); } };
 $('play').onclick=()=>playing?pause():play();
-$('vol').value=st.vol; $('vol').oninput=e=>{ st.vol=+e.target.value; save(); marks(); volumes(); };
+$('vol').value=st.vol; $('vol').oninput=e=>{ st.vol=+e.target.value; save(); marks(); volumes(); if(N) N.set(st.vol,deadline,total); };
 if(!canVol) $('volRow').hidden=true;
 const embedded=self.top!==self, installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(embedded) $('share').hidden=true;
-if(installed) $('install').hidden=true;
-$('shareBtn').onclick=async()=>{ const url=location.href.split(/[?#]/)[0];
+if(installed||N) $('install').hidden=true;
+if(installed&&/Android/.test(navigator.userAgent)&&!N){ $('install').hidden=false; }
+$('shareBtn').onclick=async()=>{ if(N){ N.share(); return; } const url=location.href.split(/[?#]/)[0];
   try{ if(navigator.share){ await navigator.share({title:'Sleep Sounds',text:'White noise and sleep sounds, no ads',url}); return; } }catch(e){ if(e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(url); $('shareBtn').textContent='Link copied'; }catch(e){ $('shareBtn').textContent=url; }
   setTimeout(()=>$('shareBtn').textContent='Share the link',2500); };
@@ -259,7 +264,8 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 setInterval(()=>{ if(!document.hidden) grille(); },calm?600:90);
 new ResizeObserver(grille).observe(cv);
 marks(); draw(); for(let i=0;i<20;i++) grille();
-setTimeout(()=>getSound(st.sound).catch(()=>{}),400);   // have the last-used sound ready before the first tap
-if(!embedded&&'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!N) setTimeout(()=>getSound(st.sound).catch(()=>{}),400);   // have the last-used sound ready before the first tap
+if(N) tick();
+if(!embedded&&!N&&'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
