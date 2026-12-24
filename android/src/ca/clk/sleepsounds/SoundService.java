@@ -26,7 +26,7 @@ import android.util.Log;
 
 /** Plays the sound as a foreground media service, which Android allows to run with the screen off. */
 public class SoundService extends Service implements AudioManager.OnAudioFocusChangeListener {
-    static final String PLAY = "play", PAUSE = "pause", CHANNEL = "playing", TAG = "SleepSounds";
+    static final String PLAY = "play", PAUSE = "pause", STOP = "stop", CHANNEL = "playing", TAG = "SleepSounds";
     static volatile SoundService self;
     static volatile boolean playing;
     static volatile long deadline;
@@ -76,13 +76,15 @@ public class SoundService extends Service implements AudioManager.OnAudioFocusCh
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { replay(); }
             @Override public void onPause() { pause(); }
-            @Override public void onStop() { pause(); }
+            @Override public void onStop() { finish(); }
+            @Override public void onCustomAction(String a, android.os.Bundle b) { if (STOP.equals(a)) finish(); }
         }, main);
         session.setActive(true);
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
         String a = i == null ? null : i.getAction();
+        if (STOP.equals(a)) { finish(); return START_NOT_STICKY; }
         if (PAUSE.equals(a)) { pause(); return START_STICKY; }
         if (a == null) {                                    // Android restarted us after closing the app for memory
             SharedPreferences p = prefs(this);
@@ -152,7 +154,8 @@ public class SoundService extends Service implements AudioManager.OnAudioFocusCh
         if (playing && deadline > 0 && System.currentTimeMillis() >= deadline) finish();
     } };
 
-    @Override public void onTaskRemoved(Intent i) { if (!playing) finish(); }
+    /** App swiped away from recent apps: stop. Switching apps or locking the phone does not come here. */
+    @Override public void onTaskRemoved(Intent i) { finish(); }
 
     @Override public void onDestroy() {
         self = null; playing = false;
@@ -184,7 +187,8 @@ public class SoundService extends Service implements AudioManager.OnAudioFocusCh
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, "Sleep Sounds").putLong(MediaMetadata.METADATA_KEY_DURATION, -1).build());
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
-                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, playing ? 1f : 0f).build());
+                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, playing ? 1f : 0f)
+                .addCustomAction(STOP, "Stop and close", R.drawable.ic_stop).build());
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, notification());
     }
 
@@ -193,11 +197,14 @@ public class SoundService extends Service implements AudioManager.OnAudioFocusCh
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent toggle = PendingIntent.getService(this, playing ? 1 : 2,
                 new Intent(this, SoundService.class).setAction(playing ? PAUSE : "replay"), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(this, 3, new Intent(this, SoundService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = new Notification.Builder(this).setSmallIcon(R.drawable.ic_note)
                 .setContentTitle(Synth.NAMES[sound]).setContentText(playing ? "Playing" : "Paused").setContentIntent(open)
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false).setOngoing(playing)
                 .addAction(playing ? R.drawable.ic_pause : R.drawable.ic_play, playing ? "Pause" : "Play", toggle)
-                .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0));
+                .addAction(R.drawable.ic_stop, "Stop and close", stop)
+                .setDeleteIntent(stop)                      // swiping the notification away also stops the sound
+                .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1));
         try { Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, CHANNEL); }
         catch (Exception e) { Log.w(TAG, "channel", e); }
         return b.build();
